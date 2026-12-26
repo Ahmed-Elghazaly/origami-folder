@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Nothing this page loads comes from anywhere else. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Draw an origami crease pattern, watch it fold in 3D, and find out exactly whether and why it can fold flat."
+    />
+    <meta name="theme-color" content="#f6f1e8" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>Foldwise: will it fold flat?</title>
+    <meta
+      name="claude:search"
+      content="An origami crease pattern editor and flat-foldability checker. Draw mountain and valley folds or load a traditional pattern such as the crane, watch it fold in 3D, and see the exact flat-folded shape. It checks Kawasaki and Maekawa at every vertex and searches every layer order, showing which faces clash when a pattern cannot fold flat."
+    />
+    <script type="module" crossorigin src="./assets/index-BPmk9O4A.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DECCtkFE.css">
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M4 4h24v24H4z" fill="#fffaf1" stroke="#1d2230" stroke-width="1.6" />
+          <path d="M4 4l24 24" stroke="#2f6fdb" stroke-width="1.8" stroke-dasharray="3 2" />
+          <path d="M16 4v24M4 16h24" stroke="#d6453d" stroke-width="1.8" />
+        </svg>
+        <span class="name">Foldwise</span>
+        <span class="tagline">Will it fold flat?</span>
+      </div>
+      <nav class="actions">
+        <button id="btn-library" class="btn primary" type="button">Patterns</button>
+        <button id="btn-new" class="btn" type="button" title="Start a blank square">New</button>
+        <label class="btn file" title="Open a .fold, .cp, .opx or .svg crease pattern">
+          Open file<input id="file-input" type="file" accept=".fold,.cp,.opx,.svg,.json" hidden />
+        </label>
+        <div class="menu">
+          <button id="btn-export" class="btn" type="button" aria-haspopup="true" aria-expanded="false">
+            Save
+          </button>
+          <div id="export-menu" class="menu-list" role="menu" hidden>
+            <button type="button" role="menuitem" data-export="fold">FOLD file (.fold)</button>
+            <button type="button" role="menuitem" data-export="svg">Picture (.svg)</button>
+            <button type="button" role="menuitem" data-export="cp">ORIPA lines (.cp)</button>
+            <button type="button" role="menuitem" data-export="obj">3D shape as shown (.obj)</button>
+          </div>
+        </div>
+        <div class="menu">
+          <button id="btn-share" class="btn" type="button" aria-haspopup="dialog" aria-expanded="false">
+            Share
+          </button>
+          <div
+            id="share-box"
+            class="menu-list share-box"
+            role="dialog"
+            aria-label="Share this pattern"
+            hidden
+          >
+            <p id="share-msg">A link with this pattern in it:</p>
+            <input id="share-link" type="text" readonly aria-label="Link to this pattern" />
+            <p class="muted small">The pattern is inside the link itself, so it is never uploaded.</p>
+          </div>
+        </div>
+        <button id="btn-help" class="btn ghost" type="button">How it works</button>
+      </nav>
+    </header>
+
+    <main class="layout">
+      <section class="pane cp-pane" aria-label="Crease pattern">
+        <div class="pane-head">
+          <h2>Crease pattern</h2>
+          <span id="cp-title" class="muted"></span>
+        </div>
+        <div class="toolbar" role="toolbar" aria-label="Drawing tools">
+          <div class="tools" id="tools">
+            <button type="button" data-tool="M" class="tool active" title="Draw mountain folds (M)">
+              <i class="sw m"></i>Mountain
+            </button>
+            <button type="button" data-tool="V" class="tool" title="Draw valley folds (V)">
+              <i class="sw v"></i>Valley
+            </button>
+            <button type="button" data-tool="F" class="tool" title="Draw lines that stay flat (F)">
+              <i class="sw f"></i>Flat
+            </button>
+            <button
+              type="button"
+              data-tool="flip"
+              class="tool"
+              title="Click a crease to swap mountain and valley (X)"
+            >
+              Swap
+            </button>
+            <button type="button" data-tool="erase" class="tool" title="Click a crease to erase it (E)">
+              Erase
+            </button>
+            <button
+              type="button"
+              data-tool="inspect"
+              class="tool"
+              title="Look at a vertex; click a face to hold it still (I)"
+            >
+              Inspect
+            </button>
+          </div>
+          <div class="tools small">
+            <label class="select"
+              >Grid
+              <select id="grid">
+                <option value="0">Off</option>
+                <option value="2">2</option>
+                <option value="4">4</option>
+                <option value="8" selected>8</option>
+                <option value="16">16</option>
+              </select>
+            </label>
+            <button type="button" id="btn-undo" class="btn icon" title="Undo (Ctrl+Z)" aria-label="Undo">
+              ↶
+            </button>
+            <button
+              type="button"
+              id="btn-redo"
+              class="btn icon"
+              title="Redo (Ctrl+Shift+Z)"
+              aria-label="Redo"
+            >
+              ↷
+            </button>
+          </div>
+        </div>
+        <div class="canvas-wrap square" id="cp-wrap">
+          <canvas id="cp-canvas" aria-label="Crease pattern editor"></canvas>
+          <div id="cp-tip" class="tip" hidden></div>
+        </div>
+        <p class="hint" id="cp-hint">
+          Drag to draw a fold. Lines snap to the grid, to vertices and to 22.5° angles.
+        </p>
+      </section>
+
+      <section class="pane view-pane" aria-label="Folded result">
+        <div class="pane-head tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            id="tab-3d"
+            class="tab active"
+            aria-selected="true"
+            aria-controls="panel-3d"
+          >
+            3D fold
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-flat"
+            class="tab"
+            aria-selected="false"
+            aria-controls="panel-flat"
+          >
+            Folded flat
+          </button>
+        </div>
+        <div id="panel-3d" role="tabpanel" class="tabpanel">
+          <div class="canvas-wrap square" id="three-wrap">
+            <div id="three-msg" class="overlay-msg" hidden></div>
+          </div>
+          <div class="controls">
+            <button type="button" id="btn-play" class="btn icon" aria-label="Fold and unfold">▶</button>
+            <label class="slider">
+              <span>Fold</span>
+              <input id="fold" type="range" min="0" max="100" value="0" step="1" />
+              <output id="fold-out">0%</output>
+            </label>
+            <label class="select"
+              >Paper
+              <select id="stiffness">
+                <option value="flexible">Flexible</option>
+                <option value="stiff" selected>Stiff</option>
+                <option value="rigid">Rigid panels</option>
+              </select>
+            </label>
+            <label class="check"><input id="show-strain" type="checkbox" /> Strain</label>
+            <label class="check" title="Show the solved stacking order with the layers pulled apart"
+              ><input id="show-layers" type="checkbox" disabled /> Layers apart</label
+            >
+            <button type="button" id="btn-reset-view" class="btn small" title="Reset the camera">
+              Recentre
+            </button>
+          </div>
+          <p class="hint" id="sim-status" aria-live="polite"></p>
+          <p class="hint" id="layers-note" hidden></p>
+          <p class="hint" id="sim-hint">
+            The paper is a bar-and-hinge model: every crease is driven towards its fold angle while the faces
+            resist stretching. The fold is worked out once, from flat to folded, and the slider plays it, so
+            unfolding retraces the same path.
+          </p>
+        </div>
+        <div id="panel-flat" role="tabpanel" class="tabpanel" hidden>
+          <div class="canvas-wrap square" id="flat-wrap">
+            <canvas id="flat-canvas" aria-label="The folded flat shape"></canvas>
+            <div id="flat-tip" class="tip" hidden></div>
+            <div id="flat-msg" class="overlay-msg" hidden></div>
+          </div>
+          <div class="controls">
+            <div class="segmented" role="radiogroup" aria-label="View">
+              <button type="button" data-view="top" class="seg active" role="radio" aria-checked="true">
+                Top
+              </button>
+              <button type="button" data-view="bottom" class="seg" role="radio" aria-checked="false">
+                Bottom
+              </button>
+              <button type="button" data-view="xray" class="seg" role="radio" aria-checked="false">
+                X-ray
+              </button>
+            </div>
+            <div class="stepper" id="state-stepper">
+              <button type="button" id="state-prev" class="btn icon" aria-label="Previous folded state">
+                ‹
+              </button>
+              <span id="state-label">State 1 of 1</span>
+              <button type="button" id="state-next" class="btn icon" aria-label="Next folded state">›</button>
+            </div>
+          </div>
+          <p class="hint">
+            The exact flat-folded shape, with every layer in its solved order. Hover to count layers.
+          </p>
+        </div>
+      </section>
+
+      <aside class="pane panel" aria-label="Analysis" aria-live="polite">
+        <div id="verdict" class="verdict pending">
+          <div class="verdict-icon" aria-hidden="true"></div>
+          <div>
+            <div class="verdict-title" id="verdict-title">Checking…</div>
+            <div class="verdict-sub" id="verdict-sub"></div>
+          </div>
+        </div>
+        <ol class="checks" id="checks"></ol>
+        <div id="issues" class="issues"></div>
+        <details class="stats" id="stats-box" open>
+          <summary>Numbers</summary>
+          <dl id="stats"></dl>
+        </details>
+        <div class="about-pattern" id="pattern-info"></div>
+      </aside>
+    </main>
+
+    <dialog id="library" class="sheet">
+      <form method="dialog" class="sheet-head">
+        <h2>Patterns</h2>
+        <button class="btn ghost" value="close" aria-label="Close">✕</button>
+      </form>
+      <div id="library-list" class="library"></div>
+    </dialog>
+
+    <dialog id="help" class="sheet wide">
+      <form method="dialog" class="sheet-head">
+        <h2>How it works</h2>
+        <button class="btn ghost" value="close" aria-label="Close">✕</button>
+      </form>
+      <div class="prose" id="help-body">
+        <p>
+          A crease pattern folds flat only if three things hold. Foldwise checks each one, in order, and tells
+          you the first place it fails.
+        </p>
+        <h3>1. Every vertex, on its own</h3>
+        <p>
+          <b>Kawasaki’s theorem:</b> going round a vertex, alternate angles must add up to 180°.
+          <b>Maekawa’s theorem:</b> the numbers of mountain and valley folds there differ by exactly two.
+          <b>Big-little-big:</b> an angle smaller than both its neighbours needs one mountain and one valley
+          beside it. For a single vertex these are combined into an exact test: fold away the smallest angle
+          and repeat.
+        </p>
+        <h3>2. The folded shape</h3>
+        <p>
+          Each crease reflects the paper across its line. When Kawasaki holds everywhere, every face lands in
+          one definite place, and the folded outline is cut into cells, each covered by a known set of faces.
+        </p>
+        <h3>3. A stacking order for the layers</h3>
+        <p>
+          Faces that overlap need an order, and the order must obey the creases and never let paper pass
+          through paper. Foldwise searches for every order that works and counts them. In general this
+          question is NP-hard (Bern and Hayes, 1996), so very large patterns can take a long time; within the
+          time limit the answer is exact. When there is no order, it shrinks the paper down to a handful of
+          faces that already can’t be stacked, and shows you those.
+        </p>
+        <h3>The 3D view</h3>
+        <p>
+          The 3D fold is a physical simulation (a bar-and-hinge model, as in Amanda Ghassaei’s Origami
+          Simulator), not a proof. It shows where paper would have to stretch or bend, but it doesn’t stop
+          paper from passing through itself, so near 100% the “Folded flat” view is the one to trust.
+        </p>
+        <h3>Checked against published answers</h3>
+        <p id="help-benchmark">
+          The engine was run on the 741 crease patterns in Jason Ku’s Flat-Folder examples, whose published
+          table lists the number of valid folded states for each.
+        </p>
+        <p class="muted">
+          Keys: M mountain, V valley, F flat line, X swap, E erase, I inspect, Ctrl+Z undo. Mountains are red
+          and solid, valleys blue and dashed, as seen from the side the pattern is drawn on.
+        </p>
+      </div>
+    </dialog>
+
+  </body>
+</html>
