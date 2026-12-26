@@ -45,6 +45,23 @@
             <button type="button" role="menuitem" data-export="fold">FOLD file (.fold)</button>
             <button type="button" role="menuitem" data-export="svg">Picture (.svg)</button>
             <button type="button" role="menuitem" data-export="cp">ORIPA lines (.cp)</button>
+            <button type="button" role="menuitem" data-export="obj">3D shape as shown (.obj)</button>
+          </div>
+        </div>
+        <div class="menu">
+          <button id="btn-share" class="btn" type="button" aria-haspopup="dialog" aria-expanded="false">
+            Share
+          </button>
+          <div
+            id="share-box"
+            class="menu-list share-box"
+            role="dialog"
+            aria-label="Share this pattern"
+            hidden
+          >
+            <p id="share-msg">A link with this pattern in it:</p>
+            <input id="share-link" type="text" readonly aria-label="Link to this pattern" />
+            <p class="muted small">The pattern is inside the link itself, so it is never uploaded.</p>
           </div>
         </div>
         <button id="btn-help" class="btn ghost" type="button">How it works</button>
@@ -165,13 +182,19 @@
               </select>
             </label>
             <label class="check"><input id="show-strain" type="checkbox" /> Strain</label>
+            <label class="check" title="Show the solved stacking order with the layers pulled apart"
+              ><input id="show-layers" type="checkbox" disabled /> Layers apart</label
+            >
             <button type="button" id="btn-reset-view" class="btn small" title="Reset the camera">
               Recentre
             </button>
           </div>
+          <p class="hint" id="sim-status" aria-live="polite"></p>
+          <p class="hint" id="layers-note" hidden></p>
           <p class="hint" id="sim-hint">
             The paper is a bar-and-hinge model: every crease is driven towards its fold angle while the faces
-            resist stretching.
+            resist stretching. The fold is worked out once, from flat to folded, and the slider plays it, so
+            unfolding retraces the same path.
           </p>
         </div>
         <div id="panel-flat" role="tabpanel" class="tabpanel" hidden>

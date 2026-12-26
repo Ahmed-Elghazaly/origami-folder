@@ -705,3 +705,59 @@ dialog::backdrop {
 .prose b {
   color: var(--ink);
 }
+
+#sim-status {
+  margin-bottom: 0;
+}
+#sim-status[data-state='busy'] {
+  color: var(--ink-2);
+}
+#sim-status[data-state='busy']::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sim-status[data-state='busy']::before {
+    animation: none;
+  }
+}
+
+.share-box {
+  width: min(360px, 86vw);
+  padding: 12px;
+  right: 0;
+  left: auto;
+}
+.share-box p {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.share-box input {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 12px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--sheet);
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.small {
+  font-size: 12px;
+}

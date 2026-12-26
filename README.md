@@ -14,6 +14,10 @@ anywhere else.
 | ------------------------------------------------------------------------- | ----------------------------------------------- |
 | ![The crane in the editor and folding in 3D](docs/images/hero.jpg)        | ![The flat-folded crane](docs/images/flat.jpg)  |
 
+| The crane's solved layers, pulled apart in 3D |
+| --------------------------------------------- |
+| ![Layers apart](docs/images/layers.jpg)       |
+
 | Every vertex passes, yet it can't fold: the 5 faces that clash               | A vertex that breaks big-little-big, explained      | On a phone                             |
 | ---------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------- |
 | ![Ku's Bad Twist with its minimal clashing faces](docs/images/bad-twist.jpg) | ![A big-little-big failure](docs/images/vertex.jpg) | ![Phone layout](docs/images/phone.jpg) |
@@ -39,7 +43,10 @@ _Screenshots are real renders of the production build in headless Chromium (`scr
 - **Draw** mountain, valley and flat lines with snapping to a grid, to vertices,
   to midpoints and to 22.5° crossings. Swap, erase, undo, redo.
 - **Open** FOLD (`.fold`), ORIPA (`.cp`, `.opx`) and SVG crease patterns, and
-  **save** FOLD, SVG or `.cp`.
+  **save** FOLD, SVG or `.cp`, or the 3D shape on screen as `.obj` for 3D
+  software. FOLD files whose edges overlap or cross are rebuilt on import.
+- **Share a link** that holds the pattern itself, compressed after the `#`, so
+  it opens anywhere and nothing is ever uploaded.
 - **A verdict in three checks**, each shown as passed, failed or not reached:
   1. every vertex folds flat on its own (Kawasaki, Maekawa, big-little-big and
      an exact one-vertex test);
@@ -53,6 +60,13 @@ _Screenshots are real renders of the production build in headless Chromium (`scr
   bottom view and an x-ray of layer counts.
 - **A 3D fold** you can scrub from flat to folded, with three paper
   stiffnesses and strain colouring that shows where paper would have to stretch.
+  The fold is worked out once in a background worker, with an implicit solver
+  that can't blow up, and the slider plays it, so unfolding retraces folding
+  exactly. The app checks the last frame against the exact flat-folded shape
+  and says whether the paper got there.
+- **Layers apart:** the solved stacking order in 3D, every region of the
+  folded shape drawn once per layer, pulled apart so you can turn it and look
+  between the layers.
 - **A library** of credited patterns: fold in half, square base, waterbomb base,
   bird base, the traditional crane, Miura-ori, a square twist, a single
   degree-4 vertex, and four that can't fold flat for four different reasons.

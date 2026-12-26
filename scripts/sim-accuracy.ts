@@ -47,7 +47,7 @@ function measure(
     while (p < target - 1e-9) {
       p = Math.min(target, p + 0.05);
       sim.percent = p;
-      sim.relax(3_000_000, 1e-18);
+      sim.settle();
     }
     let worst = 0;
     let first = 0;

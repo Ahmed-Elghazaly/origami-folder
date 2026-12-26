@@ -32,8 +32,20 @@ await page.evaluate(() => {
 });
 await page.goto(base);
 await page.waitForSelector('#verdict:not(.pending)');
-await fold(page, 88);
+await page.waitForFunction(
+  () =>
+    (
+      window as unknown as { foldwise: { foldStateForTests: () => { done: boolean } } }
+    ).foldwise.foldStateForTests().done,
+  null,
+  { timeout: 60_000 },
+);
+await fold(page, 88, 2500);
 await page.screenshot({ path: `${out}hero.jpg`, type: 'jpeg', quality: 86 });
+await page.check('#show-layers');
+await page.waitForTimeout(2500);
+await page.screenshot({ path: `${out}layers.jpg`, type: 'jpeg', quality: 86 });
+await page.uncheck('#show-layers');
 await page.click('#tab-flat');
 await page.waitForTimeout(400);
 await page.screenshot({ path: `${out}flat.jpg`, type: 'jpeg', quality: 86 });

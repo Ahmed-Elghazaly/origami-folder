@@ -118,6 +118,13 @@ and [`sim-accuracy.json`](sim-accuracy.json); in short:
 - On a single degree-4 vertex, the error falls about tenfold each time the
   panels get ten times stiffer: the worst error at 40% folded goes 70°, 25°,
   3.2°, 0.33° for stiffness ratios 1, 10, 100, 1,000.
+- The frames the app plays are these rest shapes. For the 6 × 6 Miura-ori, the
+  bird base and the lone vertex, every crease of every tenth frame of the
+  recorded path matches the solver brought to rest at the same fold amount to
+  0.01° or better (`tests/sim.test.ts` checks the vertex).
+- The crane, which can't fold rigidly, lands on its exact flat-folded shape on
+  stiff paper to 1.6 × 10⁻¹³ of the paper size, with no bar stretched more than
+  6% on the way (`tests/sim.test.ts`, and in the browser, `e2e/app.spec.ts`).
 - So the 3D view shows what the paper does, closely for rigid patterns on the
   Rigid setting. It does not decide flat-foldability; the checks above do.
 
@@ -126,8 +133,11 @@ and [`sim-accuracy.json`](sim-accuracy.json); in short:
 - Patterns with more than 1,200 faces (53 of Flat-Folder's files) were not run
   in the benchmark. They load in the app, but the layer search may hit its
   time limit there.
-- The app was tested in Chromium at desktop and phone sizes (Playwright, 16
+- The app was tested in Chromium at desktop and phone sizes (Playwright, 22
   tests), not in Safari or Firefox and not on real phones.
+- The fold path is the one the physics finds from a flat sheet. Where a
+  pattern can fold in more than one way, only the last frame is checked, against
+  the exact flat-folded shape.
 - No pattern was folded in real paper for this project. The library patterns
   are standard ones whose foldability is well known, and the verdicts agree
   with that.

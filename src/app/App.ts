@@ -15,8 +15,12 @@ import { FoldedView, type FoldedMode } from '../render/foldedView.ts';
 import { View3D } from '../render/view3d.ts';
 import { buildModel } from '../sim/model.ts';
 import { STIFFNESS_PRESETS } from '../sim/presets.ts';
-import { Simulation, type SimParams } from '../sim/simulate.ts';
+import type { SimModel } from '../sim/model.ts';
+import { toObj } from '../sim/obj.ts';
+import { decodePattern, encodePattern, ShareError } from '../core/share.ts';
+import type { SimParams } from '../sim/simulate.ts';
 import { AnalysisClient } from './client.ts';
+import { PathRunner } from './pathRunner.ts';
 import { $, describeVerdict, el, fmtDeg, fmtInt } from './ui.ts';
 
 type Tool = 'M' | 'V' | 'F' | 'flip' | 'erase' | 'inspect';
@@ -24,6 +28,9 @@ type Tool = 'M' | 'V' | 'F' | 'flip' | 'erase' | 'inspect';
 const STIFFNESS: Record<string, SimParams> = STIFFNESS_PRESETS;
 
 const SAVE_KEY = 'foldwise:pattern';
+
+/** The public copy of the app, for links made where the page has no address of its own. */
+const PUBLIC_SITE = 'https://ahmed-elghazaly.github.io/origami-folder/';
 
 export class App {
   private history: History;
@@ -36,8 +43,13 @@ export class App {
   private client = new AnalysisClient();
   private summary: Summary | null = null;
   private analysing = 0;
-  private sim: Simulation | null = null;
+  private path = new PathRunner();
+  private model: SimModel | null = null;
+  private simX = new Float64Array(0);
+  private simStrain = new Float64Array(0);
+  /** Fold amount the slider asks for, and the one on screen (eased towards it). */
   private targetPercent = 0;
+  private shownPercent = -1;
   private playing = false;
   private playDir = 1;
   private drag: { start: Vec; pointerId: number } | null = null;
@@ -65,6 +77,7 @@ export class App {
     this.buildLibrary();
     this.onPatternChanged(true);
     this.loop();
+    void this.openFromLink();
   }
 
   // ---- State ----
@@ -175,6 +188,7 @@ export class App {
     this.renderAnalysis(s);
     this.drawCp();
     this.drawFlat();
+    this.refreshLayers();
   }
 
   // ---- Simulation ----
@@ -182,29 +196,65 @@ export class App {
   private rebuildSim(resetFold: boolean): void {
     const g = buildGraph(this.cp);
     if (g.faces.length === 0) {
-      this.sim = null;
+      this.model = null;
       return;
     }
     const model = buildModel(g);
-    const params = STIFFNESS[($('#stiffness') as HTMLSelectElement).value] ?? STIFFNESS.stiff;
-    this.sim = new Simulation(model, params);
+    this.model = model;
+    this.simX = model.flat.slice();
+    this.simStrain = new Float64Array(model.bars.length);
     if (resetFold) {
       this.targetPercent = 0;
       ($('#fold') as HTMLInputElement).value = '0';
       $('#fold-out').textContent = '0%';
     }
-    this.sim.percent = this.targetPercent;
+    this.shownPercent = -1;
     this.view3d.setModel(model, g.assignments, g.edges);
-    this.view3d.update(this.sim.x, this.sim.strain);
-    this.dirty3d = true;
+    this.view3d.update(this.simX, this.simStrain);
+    this.startPath();
+  }
+
+  private paperParams(): SimParams {
+    return STIFFNESS[($('#stiffness') as HTMLSelectElement).value] ?? (STIFFNESS.stiff as SimParams);
+  }
+
+  private startPath(): void {
+    this.path.onChange = () => {
+      this.dirty3d = true;
+      this.showPathStatus();
+    };
+    this.path.start(this.cp, this.paperParams());
+    this.showPathStatus();
+  }
+
+  /** The line under the 3D controls: progress while the fold is worked out, then how it went. */
+  private showPathStatus(): void {
+    const status = $('#sim-status');
+    const p = this.path;
+    const track = $('#fold') as HTMLInputElement;
+    track.style.setProperty('--reach', `${Math.round(p.reach * 100)}%`);
+    if (!p.done) {
+      status.textContent = `Working out the fold: ${Math.round(p.reach * 100)}% done. You can move the slider over the part that’s ready.`;
+      status.dataset.state = 'busy';
+      return;
+    }
+    status.dataset.state = 'done';
+    const secs = p.ms / 1000;
+    const took = secs < 1 ? `${Math.round(p.ms)} ms` : `${secs.toFixed(1)} s`;
+    const last = p.errors[p.errors.length - 1] ?? 0;
+    if (p.reachedExact === true)
+      status.textContent = `Folded in ${took}. At 100% the paper lies exactly on the flat-folded shape the layer solver found.`;
+    else if (p.reachedExact === false)
+      status.textContent = `Folded in ${took}. With this paper the sheet doesn’t reach its flat-folded shape: its creases stop ${fmtDeg(last, 0)} short on average. Try another paper setting.`;
+    else status.textContent = `Folded in ${took}. This pattern has no flat-folded shape to compare with.`;
   }
 
   private loop = (): void => {
     this.raf = requestAnimationFrame(this.loop);
-    const sim = this.sim;
-    if (!sim || !this.view3d.ok || this.tab !== '3d') return;
+    if (!this.model || !this.view3d.ok || this.tab !== '3d') return;
+    if (this.path.mode === 'page') this.path.pump(8);
     if (this.playing) {
-      let p = this.targetPercent + this.playDir * 0.004;
+      let p = this.targetPercent + this.playDir * 0.005;
       if (p >= 1) {
         p = 1;
         this.playDir = -1;
@@ -214,18 +264,14 @@ export class App {
       }
       this.setFold(p, false);
     }
-    // Ease the target so big slider jumps don't fling the paper.
-    const d = this.targetPercent - sim.percent;
-    sim.percent += Math.sign(d) * Math.min(Math.abs(d), 0.01);
-    const t0 = performance.now();
-    let ke = Infinity;
-    let steps = 0;
-    while (performance.now() - t0 < 9 && steps < 4000) {
-      ke = sim.step(20);
-      steps += 20;
-    }
-    if (ke > 1e-14 || Math.abs(d) > 0 || this.dirty3d) {
-      this.view3d.update(sim.x, sim.strain);
+    // Ease towards the slider so a big jump glides instead of cutting; the frames are all there.
+    const want = Math.min(this.targetPercent, this.path.reach);
+    const before = this.shownPercent;
+    const gap = want - this.shownPercent;
+    this.shownPercent = Math.abs(gap) < 0.002 || before < 0 ? want : this.shownPercent + gap * 0.3;
+    if ((this.shownPercent !== before || this.dirty3d) && !this.view3d.showingLayers) {
+      this.path.sample(this.shownPercent, this.simX, this.simStrain);
+      this.view3d.update(this.simX, this.simStrain);
       this.dirty3d = false;
     }
     this.view3d.tick();
@@ -494,6 +540,25 @@ export class App {
         fileInput.value = '';
       });
     });
+    const shareBtn = $('#btn-share');
+    const shareBox = $('#share-box');
+    shareBtn.addEventListener('click', () => {
+      if (!shareBox.hidden) {
+        shareBox.hidden = true;
+        shareBtn.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      void this.share();
+    });
+    document.addEventListener('click', (ev) => {
+      if (!(ev.target instanceof Node) || (!shareBox.contains(ev.target) && ev.target !== shareBtn)) {
+        shareBox.hidden = true;
+        shareBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+    window.addEventListener('hashchange', () => {
+      void this.openFromLink();
+    });
     const exportBtn = $('#btn-export');
     const menu = $('#export-menu');
     exportBtn.addEventListener('click', () => {
@@ -507,7 +572,7 @@ export class App {
     menu.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
       b.addEventListener('click', () => {
         menu.hidden = true;
-        this.export(b.dataset.export as 'fold' | 'svg' | 'cp');
+        this.export(b.dataset.export as 'fold' | 'svg' | 'cp' | 'obj');
       });
     });
     // Tabs.
@@ -552,8 +617,10 @@ export class App {
       $('#btn-play').textContent = this.playing ? '❚❚' : '▶';
     });
     $('#stiffness').addEventListener('change', () => {
-      const p = STIFFNESS[($('#stiffness') as HTMLSelectElement).value];
-      if (p && this.sim) this.sim.setParams(p);
+      if (this.model) this.startPath();
+    });
+    $('#show-layers').addEventListener('change', () => {
+      this.refreshLayers();
     });
     $('#show-strain').addEventListener('change', () => {
       this.view3d.showStrain = ($('#show-strain') as HTMLInputElement).checked;
@@ -637,6 +704,39 @@ export class App {
     s.stacks = stacks;
     this.flatView.set(s);
     this.drawFlat();
+    this.refreshLayers();
+  }
+
+  /** The "Layers apart" view: the solved stack of the current state, or the sheet. */
+  private refreshLayers(): void {
+    const box = $('#show-layers') as HTMLInputElement;
+    const s = this.summary;
+    const can = !!(s?.stacks && s.overlap && s.folded);
+    box.disabled = !can;
+    if (!can) box.checked = false;
+    const on = box.checked && can;
+    ($('#fold') as HTMLInputElement).disabled = on;
+    ($('#btn-play') as HTMLButtonElement).disabled = on;
+    if (on && s.overlap && s.folded && s.stacks) {
+      this.playing = false;
+      $('#btn-play').textContent = '▶';
+      this.view3d.setLayers({
+        points: s.overlap.points,
+        cells: s.overlap.cells,
+        stacks: s.stacks,
+        faceFlip: s.folded.faceFlip,
+      });
+      const most = Math.max(0, ...s.stacks.map((t) => t.length));
+      $('#layers-note').textContent =
+        `State ${this.state + 1}: every region of the folded shape is drawn once per layer, ${fmtInt(most)} at the most, in the order the layer solver found. Step through the states under “Folded flat”.`;
+      $('#layers-note').hidden = false;
+    } else {
+      if (this.view3d.showingLayers) {
+        this.view3d.setLayers(null);
+        this.dirty3d = true;
+      }
+      $('#layers-note').hidden = true;
+    }
   }
 
   private radius(): number {
@@ -738,7 +838,7 @@ export class App {
     tip.style.top = `${Math.min(y, r.height - tip.offsetHeight - 6)}px`;
   }
 
-  private export(kind: 'fold' | 'svg' | 'cp'): void {
+  private export(kind: 'fold' | 'svg' | 'cp' | 'obj'): void {
     const name =
       (this.title || 'pattern')
         .replace(/[^\w\- ]+/g, '')
@@ -754,8 +854,20 @@ export class App {
           )
         : kind === 'svg'
           ? toSvg(this.cp)
-          : toCp(this.cp);
-    const type = kind === 'svg' ? 'image/svg+xml' : kind === 'fold' ? 'application/json' : 'text/plain';
+          : kind === 'obj'
+            ? this.model
+              ? toObj(this.model, this.simX, `${this.title} at ${Math.round(this.shownPercent * 100)}%`)
+              : ''
+            : toCp(this.cp);
+    if (!text) return;
+    const type =
+      kind === 'svg'
+        ? 'image/svg+xml'
+        : kind === 'fold'
+          ? 'application/json'
+          : kind === 'obj'
+            ? 'model/obj'
+            : 'text/plain';
     const filename = `${name}.${kind}`;
     // Inside Claude's page viewer, downloads go through its own save prompt.
     const host = (window as unknown as { claude?: { use: (n: string) => Promise<unknown> } }).claude;
@@ -788,6 +900,72 @@ export class App {
   }
 
   /** For the browser tests: the editor's coordinate transform. */
+  /** Where shared links point: this page when it is a web page of its own, else the public site. */
+  private shareBase(): string {
+    const { protocol, hostname, origin, pathname } = window.location;
+    const own =
+      (protocol === 'https:' || protocol === 'http:') &&
+      (hostname.endsWith('github.io') || hostname === 'localhost' || hostname === '127.0.0.1');
+    return own ? origin + pathname : PUBLIC_SITE;
+  }
+
+  private async share(): Promise<void> {
+    const box = $('#share-box');
+    const input = $('#share-link') as HTMLInputElement;
+    const msg = $('#share-msg');
+    const code = await encodePattern(this.cp, this.title);
+    const url = `${this.shareBase()}#p=${code}`;
+    input.value = url;
+    box.hidden = false;
+    $('#btn-share').setAttribute('aria-expanded', 'true');
+    msg.textContent = 'A link with this pattern in it:';
+    try {
+      await navigator.clipboard.writeText(url);
+      msg.textContent = 'Link copied. It holds this pattern:';
+    } catch {
+      msg.textContent = 'Copy this link to share the pattern:';
+    }
+    input.focus();
+    input.select();
+  }
+
+  /** Open the pattern in the address (#p=…), if there is one. */
+  async openFromLink(): Promise<void> {
+    const m = /^#p=([A-Za-z0-9_-]+)$/.exec(window.location.hash);
+    if (!m) return;
+    try {
+      const { cp, title } = await decodePattern(m[1] as string);
+      this.history = new History(cp);
+      this.setMeta(null, title || 'Shared pattern');
+      this.onPatternChanged(true);
+    } catch (e) {
+      const why = e instanceof ShareError ? e.message : 'The pattern in the link can’t be read.';
+      this.showVerdict('bad', 'Couldn’t open that link', why);
+      $('#cp-hint').textContent = `Couldn’t open the pattern in this link. ${why}`;
+    }
+  }
+
+  /** For the browser tests: the 3D fold as it stands. */
+  foldStateForTests(): {
+    done: boolean;
+    reach: number;
+    reachedExact: boolean | null;
+    shown: number;
+    maxZ: number;
+    x: number[];
+  } {
+    let maxZ = 0;
+    for (let k = 2; k < this.simX.length; k += 3) maxZ = Math.max(maxZ, Math.abs(this.simX[k] as number));
+    return {
+      done: this.path.done,
+      reach: this.path.reach,
+      reachedExact: this.path.reachedExact,
+      shown: this.shownPercent,
+      maxZ,
+      x: [...this.simX],
+    };
+  }
+
   cpViewForTests(): CpView {
     return this.cpView;
   }

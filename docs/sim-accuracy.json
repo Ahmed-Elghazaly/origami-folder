@@ -1,5 +1,5 @@
 {
- "ranOn": "2026-12-20",
+ "ranOn": "2026-12-26",
  "note": "worstDeg: largest difference between a simulated fold angle and the exact rigid fold angle, in degrees.",
  "convergence": [
   {
@@ -13,38 +13,38 @@
    "degree4": [
     {
      "percent": 0.2,
-     "worstDeg": 66.68796887164517,
-     "firstFoldDeg": 13.517066545849412,
-     "maxStrain": 0.009510552577306576,
-     "maxFacetBendDeg": 15.600739532862157
+     "worstDeg": 66.6879688205861,
+     "firstFoldDeg": 13.517066543331454,
+     "maxStrain": 0.009510552583049498,
+     "maxFacetBendDeg": 15.60073950143902
     },
     {
      "percent": 0.4,
-     "worstDeg": 70.03363629219704,
-     "firstFoldDeg": 41.64153758080745,
-     "maxStrain": 0.03365237940216036,
-     "maxFacetBendDeg": 29.464196622829814
+     "worstDeg": 70.03363631228787,
+     "firstFoldDeg": 41.64153759196737,
+     "maxStrain": 0.03365237941235399,
+     "maxFacetBendDeg": 29.46419665770658
     },
     {
      "percent": 0.6,
-     "worstDeg": 32.317659228396145,
-     "firstFoldDeg": 106.30359684464958,
-     "maxStrain": 0.041777129100221674,
-     "maxFacetBendDeg": 22.14815994380956
+     "worstDeg": 32.31765922437445,
+     "firstFoldDeg": 106.30359684920536,
+     "maxStrain": 0.041777129174115406,
+     "maxFacetBendDeg": 22.148159949472536
     },
     {
      "percent": 0.8,
-     "worstDeg": 11.609111303483477,
-     "firstFoldDeg": 147.43800174739226,
-     "maxStrain": 0.015210106759166663,
-     "maxFacetBendDeg": 11.06136594893959
+     "worstDeg": 11.609111303927634,
+     "firstFoldDeg": 147.43800174603408,
+     "maxStrain": 0.015210106760836456,
+     "maxFacetBendDeg": 11.061365948680786
     },
     {
      "percent": 0.95,
-     "worstDeg": 3.240097908755161,
-     "firstFoldDeg": 171.92112593235626,
-     "maxStrain": 0.0012140482523420304,
-     "maxFacetBendDeg": 3.47445377094273
+     "worstDeg": 3.2400978713534156,
+     "firstFoldDeg": 171.92112592070347,
+     "maxStrain": 0.001214048272763909,
+     "maxFacetBendDeg": 3.474453754462934
     }
    ]
   },
@@ -59,38 +59,38 @@
    "degree4": [
     {
      "percent": 0.2,
-     "worstDeg": 12.239268709688147,
-     "firstFoldDeg": 4.9842478652681725,
-     "maxStrain": 0.0015794537965236287,
-     "maxFacetBendDeg": 2.0207470860114767
+     "worstDeg": 12.239268708638011,
+     "firstFoldDeg": 4.984247864724904,
+     "maxStrain": 0.0015794538004545123,
+     "maxFacetBendDeg": 2.0207470892246
     },
     {
      "percent": 0.4,
-     "worstDeg": 24.818585174549998,
-     "firstFoldDeg": 14.164081596233347,
-     "maxStrain": 0.005306474564011356,
-     "maxFacetBendDeg": 4.1181923763045285
+     "worstDeg": 24.818585171463077,
+     "firstFoldDeg": 14.164081599217914,
+     "maxStrain": 0.005306474564399483,
+     "maxFacetBendDeg": 4.1181923757722405
     },
     {
      "percent": 0.6,
-     "worstDeg": 7.0631258727214155,
-     "firstFoldDeg": 100.13233984016988,
-     "maxStrain": 0.00536985997041204,
-     "maxFacetBendDeg": 3.469190632525782
+     "worstDeg": 7.0631258210389545,
+     "firstFoldDeg": 100.13234042687144,
+     "maxStrain": 0.005369859992196602,
+     "maxFacetBendDeg": 3.4691906092201665
     },
     {
      "percent": 0.8,
-     "worstDeg": 2.7095038739446258,
-     "firstFoldDeg": 142.09782604511287,
-     "maxStrain": 0.0015576323682423155,
-     "maxFacetBendDeg": 1.9713516617689746
+     "worstDeg": 2.7095038800282127,
+     "firstFoldDeg": 142.09782597220436,
+     "maxStrain": 0.0015576323656486797,
+     "maxFacetBendDeg": 1.9713516610085584
     },
     {
      "percent": 0.95,
-     "worstDeg": 0.5794748345958135,
-     "firstFoldDeg": 170.54138826816225,
-     "maxStrain": 0.00019400074755461955,
-     "maxFacetBendDeg": 0.5340160167398964
+     "worstDeg": 0.5794747989007791,
+     "firstFoldDeg": 170.54138826044033,
+     "maxStrain": 0.000194000737814551,
+     "maxFacetBendDeg": 0.534016016592231
     }
    ]
   },
@@ -105,38 +105,38 @@
    "degree4": [
     {
      "percent": 0.2,
-     "worstDeg": 1.2924967741901943,
-     "firstFoldDeg": 3.8314580727512872,
-     "maxStrain": 0.00017022230783410446,
-     "maxFacetBendDeg": 0.20699049588903493
+     "worstDeg": 1.292496774915049,
+     "firstFoldDeg": 3.831458077387102,
+     "maxStrain": 0.00017022230838065365,
+     "maxFacetBendDeg": 0.2069904961795567
     },
     {
      "percent": 0.4,
-     "worstDeg": 3.1851777880364973,
-     "firstFoldDeg": 9.554428592241774,
-     "maxStrain": 0.0005612224467190544,
-     "maxFacetBendDeg": 0.4225566393585768
+     "worstDeg": 3.185177801331865,
+     "firstFoldDeg": 9.554428377378157,
+     "maxStrain": 0.0005612224407501909,
+     "maxFacetBendDeg": 0.42255664060824155
     },
     {
      "percent": 0.6,
-     "worstDeg": 0.808316056067895,
-     "firstFoldDeg": 98.66907036056456,
-     "maxStrain": 0.0005314406405396145,
-     "maxFacetBendDeg": 0.4094908526545887
+     "worstDeg": 0.8083160563244767,
+     "firstFoldDeg": 98.66907033937976,
+     "maxStrain": 0.0005314406405341192,
+     "maxFacetBendDeg": 0.409490852617641
     },
     {
      "percent": 0.8,
-     "worstDeg": 0.3267289282328418,
-     "firstFoldDeg": 140.97773053697594,
-     "maxStrain": 0.00013395064986584904,
-     "maxFacetBendDeg": 0.21973186811634124
+     "worstDeg": 0.3267289287948585,
+     "firstFoldDeg": 140.9777305163457,
+     "maxStrain": 0.00013395064940220072,
+     "maxFacetBendDeg": 0.2197318680410047
     },
     {
      "percent": 0.95,
-     "worstDeg": 0.0802617770897188,
-     "firstFoldDeg": 170.30982606980174,
-     "maxStrain": 0.000025690739475836443,
-     "maxFacetBendDeg": 0.056242088006486064
+     "worstDeg": 0.08026177602168853,
+     "firstFoldDeg": 170.30982587220507,
+     "maxStrain": 0.000025690739692038174,
+     "maxFacetBendDeg": 0.0562420878393343
     }
    ]
   },
@@ -151,38 +151,38 @@
    "degree4": [
     {
      "percent": 0.2,
-     "worstDeg": 0.12984436133702723,
-     "firstFoldDeg": 3.7142009415277477,
-     "maxStrain": 0.000017157470213405276,
-     "maxFacetBendDeg": 0.020746286455029146
+     "worstDeg": 0.12984436646265013,
+     "firstFoldDeg": 3.714201033881459,
+     "maxStrain": 0.00001715746989216436,
+     "maxFacetBendDeg": 0.02074628630421154
     },
     {
      "percent": 0.4,
-     "worstDeg": 0.32709539346254607,
-     "firstFoldDeg": 9.074390234438432,
-     "maxStrain": 0.00005643791048588724,
-     "maxFacetBendDeg": 0.04235367858003212
+     "worstDeg": 0.32709539332793225,
+     "firstFoldDeg": 9.074390238710468,
+     "maxStrain": 0.00005643791045448539,
+     "maxFacetBendDeg": 0.04235367855220426
     },
     {
      "percent": 0.6,
-     "worstDeg": 0.08202239272331531,
-     "firstFoldDeg": 98.4981152522378,
-     "maxStrain": 0.00005300442841172975,
-     "maxFacetBendDeg": 0.04174095750403548
+     "worstDeg": 0.08202239274644431,
+     "firstFoldDeg": 98.49811526015,
+     "maxStrain": 0.00005300442836918025,
+     "maxFacetBendDeg": 0.041740957502230946
     },
     {
      "percent": 0.8,
-     "worstDeg": 0.03339520650795767,
-     "firstFoldDeg": 140.8469507210523,
-     "maxStrain": 0.000013067091330881838,
-     "maxFacetBendDeg": 0.02224631373272834
+     "worstDeg": 0.03339520608234856,
+     "firstFoldDeg": 140.84695155547067,
+     "maxStrain": 0.000013067091420220099,
+     "maxFacetBendDeg": 0.022246313798646392
     },
     {
      "percent": 0.95,
-     "worstDeg": 0.009026638228489,
-     "firstFoldDeg": 170.28965151548698,
-     "maxStrain": 0.0000028532151107188972,
-     "maxFacetBendDeg": 0.005638549142086233
+     "worstDeg": 0.009026637046747546,
+     "firstFoldDeg": 170.28965133884415,
+     "maxStrain": 0.0000028532148255901066,
+     "maxFacetBendDeg": 0.005638549125400859
     }
    ]
   }
@@ -198,61 +198,61 @@
    "degree4": [
     {
      "percent": 0.2,
-     "worstDeg": 94.0232611144482,
-     "firstFoldDeg": 22.464491749130467,
-     "maxStrain": 0.00558382824654483,
-     "maxFacetBendDeg": 32.44156434524695
+     "worstDeg": 94.02326110735572,
+     "firstFoldDeg": 22.46449174708835,
+     "maxStrain": 0.0055838282427500725,
+     "maxFacetBendDeg": 32.441564332542164
     },
     {
      "percent": 0.4,
-     "worstDeg": 85.95822599699373,
-     "firstFoldDeg": 56.296016105344414,
-     "maxStrain": 0.019905055836800353,
-     "maxFacetBendDeg": 63.962324360842956
+     "worstDeg": 85.9582259970826,
+     "firstFoldDeg": 56.29601610573183,
+     "maxStrain": 0.019905055831124133,
+     "maxFacetBendDeg": 63.96232436477661
     },
     {
      "percent": 0.6,
-     "worstDeg": 49.62030383065439,
-     "firstFoldDeg": 114.23518905568521,
-     "maxStrain": 0.031702042478500385,
-     "maxFacetBendDeg": 60.320849257846916
+     "worstDeg": 49.620303831412684,
+     "firstFoldDeg": 114.23518904315681,
+     "maxStrain": 0.03170204246487277,
+     "maxFacetBendDeg": 60.320849253377745
     },
     {
      "percent": 0.8,
-     "worstDeg": 18.15683728936244,
-     "firstFoldDeg": 152.6352982298679,
-     "maxStrain": 0.017832296751195718,
-     "maxFacetBendDeg": 17.111381731641437
+     "worstDeg": 18.156837295245094,
+     "firstFoldDeg": 152.6352982118824,
+     "maxStrain": 0.01783229674388898,
+     "maxFacetBendDeg": 17.111381738990517
     },
     {
      "percent": 0.95,
-     "worstDeg": 5.304528412249648,
-     "firstFoldDeg": 173.00752997688073,
-     "maxStrain": 0.001755337721095677,
-     "maxFacetBendDeg": 6.520962065801267
+     "worstDeg": 5.304528316281423,
+     "firstFoldDeg": 173.0075299205208,
+     "maxStrain": 0.001755337701838493,
+     "maxFacetBendDeg": 6.520961979406671
     }
    ],
    "miura6x6": [
     {
      "percent": 0.3,
-     "worstDeg": 11.997634686160666,
-     "firstFoldDeg": 29.730565141162213,
-     "maxStrain": 0.024300989438360083,
-     "maxFacetBendDeg": 6.343592995201328
+     "worstDeg": 11.997634487010668,
+     "firstFoldDeg": 29.730565099354596,
+     "maxStrain": 0.024300989453130188,
+     "maxFacetBendDeg": 6.343593033154139
     },
     {
      "percent": 0.6,
-     "worstDeg": 16.722858773292998,
-     "firstFoldDeg": 92.9551072430679,
-     "maxStrain": 0.039794649363475515,
-     "maxFacetBendDeg": 9.215725673669946
+     "worstDeg": 16.72285876658292,
+     "firstFoldDeg": 92.95510722336972,
+     "maxStrain": 0.03979464936273623,
+     "maxFacetBendDeg": 9.215725664034638
     },
     {
      "percent": 0.9,
-     "worstDeg": 5.495487416872178,
-     "firstFoldDeg": 161.06265723118958,
-     "maxStrain": 0.004412010676412339,
-     "maxFacetBendDeg": 5.766370020242677
+     "worstDeg": 5.495487426611368,
+     "firstFoldDeg": 161.06265721526793,
+     "maxStrain": 0.004412010750466031,
+     "maxFacetBendDeg": 5.766370037989719
     }
    ]
   },
@@ -266,61 +266,61 @@
    "degree4": [
     {
      "percent": 0.2,
-     "worstDeg": 12.239268709688147,
-     "firstFoldDeg": 4.9842478652681725,
-     "maxStrain": 0.0015794537965236287,
-     "maxFacetBendDeg": 2.0207470860114767
+     "worstDeg": 12.239268708638011,
+     "firstFoldDeg": 4.984247864724904,
+     "maxStrain": 0.0015794538004545123,
+     "maxFacetBendDeg": 2.0207470892246
     },
     {
      "percent": 0.4,
-     "worstDeg": 24.818585174549998,
-     "firstFoldDeg": 14.164081596233347,
-     "maxStrain": 0.005306474564011356,
-     "maxFacetBendDeg": 4.1181923763045285
+     "worstDeg": 24.818585171463077,
+     "firstFoldDeg": 14.164081599217914,
+     "maxStrain": 0.005306474564399483,
+     "maxFacetBendDeg": 4.1181923757722405
     },
     {
      "percent": 0.6,
-     "worstDeg": 7.0631258727214155,
-     "firstFoldDeg": 100.13233984016988,
-     "maxStrain": 0.00536985997041204,
-     "maxFacetBendDeg": 3.469190632525782
+     "worstDeg": 7.0631258210389545,
+     "firstFoldDeg": 100.13234042687144,
+     "maxStrain": 0.005369859992196602,
+     "maxFacetBendDeg": 3.4691906092201665
     },
     {
      "percent": 0.8,
-     "worstDeg": 2.7095038739446258,
-     "firstFoldDeg": 142.09782604511287,
-     "maxStrain": 0.0015576323682423155,
-     "maxFacetBendDeg": 1.9713516617689746
+     "worstDeg": 2.7095038800282127,
+     "firstFoldDeg": 142.09782597220436,
+     "maxStrain": 0.0015576323656486797,
+     "maxFacetBendDeg": 1.9713516610085584
     },
     {
      "percent": 0.95,
-     "worstDeg": 0.5794748345958135,
-     "firstFoldDeg": 170.54138826816225,
-     "maxStrain": 0.00019400074755461955,
-     "maxFacetBendDeg": 0.5340160167398964
+     "worstDeg": 0.5794747989007791,
+     "firstFoldDeg": 170.54138826044033,
+     "maxStrain": 0.000194000737814551,
+     "maxFacetBendDeg": 0.534016016592231
     }
    ],
    "miura6x6": [
     {
      "percent": 0.3,
-     "worstDeg": 1.5059438028766128,
-     "firstFoldDeg": 25.135201836030987,
-     "maxStrain": 0.0028361929108386237,
-     "maxFacetBendDeg": 0.6729294784990211
+     "worstDeg": 1.5059438496050042,
+     "firstFoldDeg": 25.135201916281595,
+     "maxStrain": 0.002836193061003259,
+     "maxFacetBendDeg": 0.6729295008727318
     },
     {
      "percent": 0.6,
-     "worstDeg": 3.9921723886041853,
-     "firstFoldDeg": 85.30841780192533,
-     "maxStrain": 0.0070675971779385885,
-     "maxFacetBendDeg": 1.8950567080147878
+     "worstDeg": 3.992172395127554,
+     "firstFoldDeg": 85.30841784970715,
+     "maxStrain": 0.007067597183876888,
+     "maxFacetBendDeg": 1.895056709628355
     },
     {
      "percent": 0.9,
-     "worstDeg": 2.3840530954377597,
-     "firstFoldDeg": 158.87092940651777,
-     "maxStrain": 0.0012513933823898964,
-     "maxFacetBendDeg": 0.5874412270599678
+     "worstDeg": 2.3840531224149952,
+     "firstFoldDeg": 158.87092929510226,
+     "maxStrain": 0.0012513933974622705,
+     "maxFacetBendDeg": 0.587441224891725
     }
    ]
   },
@@ -334,61 +334,61 @@
    "degree4": [
     {
      "percent": 0.2,
-     "worstDeg": 1.2924967741901943,
-     "firstFoldDeg": 3.8314580727512872,
-     "maxStrain": 0.00017022230783410446,
-     "maxFacetBendDeg": 0.20699049588903493
+     "worstDeg": 1.292496774915049,
+     "firstFoldDeg": 3.831458077387102,
+     "maxStrain": 0.00017022230838065365,
+     "maxFacetBendDeg": 0.2069904961795567
     },
     {
      "percent": 0.4,
-     "worstDeg": 3.1851777880364973,
-     "firstFoldDeg": 9.554428592241774,
-     "maxStrain": 0.0005612224467190544,
-     "maxFacetBendDeg": 0.4225566393585768
+     "worstDeg": 3.185177801331865,
+     "firstFoldDeg": 9.554428377378157,
+     "maxStrain": 0.0005612224407501909,
+     "maxFacetBendDeg": 0.42255664060824155
     },
     {
      "percent": 0.6,
-     "worstDeg": 0.808316056067895,
-     "firstFoldDeg": 98.66907036056456,
-     "maxStrain": 0.0005314406405396145,
-     "maxFacetBendDeg": 0.4094908526545887
+     "worstDeg": 0.8083160563244767,
+     "firstFoldDeg": 98.66907033937976,
+     "maxStrain": 0.0005314406405341192,
+     "maxFacetBendDeg": 0.409490852617641
     },
     {
      "percent": 0.8,
-     "worstDeg": 0.3267289282328418,
-     "firstFoldDeg": 140.97773053697594,
-     "maxStrain": 0.00013395064986584904,
-     "maxFacetBendDeg": 0.21973186811634124
+     "worstDeg": 0.3267289287948585,
+     "firstFoldDeg": 140.9777305163457,
+     "maxStrain": 0.00013395064940220072,
+     "maxFacetBendDeg": 0.2197318680410047
     },
     {
      "percent": 0.95,
-     "worstDeg": 0.0802617770897188,
-     "firstFoldDeg": 170.30982606980174,
-     "maxStrain": 0.000025690739475836443,
-     "maxFacetBendDeg": 0.056242088006486064
+     "worstDeg": 0.08026177602168853,
+     "firstFoldDeg": 170.30982587220507,
+     "maxStrain": 0.000025690739692038174,
+     "maxFacetBendDeg": 0.0562420878393343
     }
    ],
    "miura6x6": [
     {
      "percent": 0.3,
-     "worstDeg": 0.146682687475098,
-     "firstFoldDeg": 24.477092831723102,
-     "maxStrain": 0.00032595929666752693,
-     "maxFacetBendDeg": 0.07448768080000506
+     "worstDeg": 0.14668266904605134,
+     "firstFoldDeg": 24.47709283673998,
+     "maxStrain": 0.0003259592791379749,
+     "maxFacetBendDeg": 0.07448767885892003
     },
     {
      "percent": 0.6,
-     "worstDeg": 0.4927799189392335,
-     "firstFoldDeg": 82.83448432099372,
-     "maxStrain": 0.0008262582409248821,
-     "maxFacetBendDeg": 0.24311053973948246
+     "worstDeg": 0.4927799187568223,
+     "firstFoldDeg": 82.83448433016854,
+     "maxStrain": 0.0008262582407315834,
+     "maxFacetBendDeg": 0.24311053972459368
     },
     {
      "percent": 0.9,
-     "worstDeg": 0.5422544953563272,
-     "firstFoldDeg": 157.89787048508762,
-     "maxStrain": 0.0002600692753463151,
-     "maxFacetBendDeg": 0.0866226348352638
+     "worstDeg": 0.5422544910401363,
+     "firstFoldDeg": 157.89787092601998,
+     "maxStrain": 0.0002600692749088791,
+     "maxFacetBendDeg": 0.08662263466057821
     }
    ]
   }

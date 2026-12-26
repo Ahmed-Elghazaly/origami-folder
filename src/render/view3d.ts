@@ -10,6 +10,7 @@ import {
   Color,
   DirectionalLight,
   FrontSide,
+  Group,
   HemisphereLight,
   LineBasicMaterial,
   LineSegments,
@@ -24,6 +25,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import type { Assignment } from '../core/cp.ts';
+import { triangulate, type Vec } from '../core/geom.ts';
 import type { SimModel } from '../sim/model.ts';
 import { COLORS } from './palette.ts';
 
@@ -47,6 +49,13 @@ export class View3D {
   /** Until someone turns or zooms the view, keep the paper filling it. */
   private autoFit = true;
   private fitRadius = 0.75;
+  /** The solved stack, drawn with its layers pulled apart, in place of the sheet. */
+  private layers: Group | null = null;
+  private layerSpread = 0;
+  private layerTarget = 0;
+  private layerCount = 1;
+  private layerRadius = 0.75;
+  private layerMeshes: Mesh<BufferGeometry, MeshStandardMaterial>[] = [];
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -251,9 +260,144 @@ export class View3D {
     this.needsRender = false;
   }
 
+  /**
+   * Show the exact flat-folded stack instead of the sheet: each overlap cell
+   * drawn once per layer, at a height set by its place in the stack, so the
+   * order the layer solver found can be seen from any side. Pass null to go
+   * back to the sheet.
+   */
+  setLayers(
+    data: {
+      points: readonly Vec[];
+      cells: readonly number[][];
+      stacks: readonly number[][];
+      faceFlip: readonly boolean[];
+    } | null,
+  ): void {
+    if (this.layers) {
+      this.scene.remove(this.layers);
+      for (const m of this.layerMeshes) m.geometry.dispose();
+      this.layerMeshes = [];
+      this.layers = null;
+    }
+    const sheet = [this.front, this.back, this.lines];
+    if (!data) {
+      for (const m of sheet) if (m) m.visible = true;
+      this.layerTarget = 0;
+      this.needsRender = true;
+      return;
+    }
+    const { points, cells, stacks, faceFlip } = data;
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const p of points) {
+      x0 = Math.min(x0, p[0]);
+      y0 = Math.min(y0, p[1]);
+      x1 = Math.max(x1, p[0]);
+      y1 = Math.max(y1, p[1]);
+    }
+    const cx = (x0 + x1) / 2;
+    const cy = (y0 + y1) / 2;
+    let r = 0;
+    for (const p of points) r = Math.max(r, Math.hypot(p[0] - cx, p[1] - cy));
+    this.layerRadius = r || 0.5;
+    const pos: number[] = [];
+    const top: number[] = [];
+    const bottom: number[] = [];
+    const level: number[] = [];
+    const front = new Color(COLORS.paperFront);
+    const back = new Color(COLORS.paperBack);
+    let most = 1;
+    cells.forEach((cell, c) => {
+      const stack = stacks[c] ?? [];
+      most = Math.max(most, stack.length);
+      const poly = cell.map((i) => points[i] as Vec);
+      const tris = triangulate(poly);
+      stack.forEach((f, i) => {
+        // Seen from above, a face shows its front unless it was flipped; a little shading per
+        // face keeps neighbouring faces of the same colour apart.
+        const shade = 0.94 + 0.06 * (((f * 2654435761) >>> 0) / 4294967296);
+        const up = (faceFlip[f] ? back : front).clone().multiplyScalar(shade);
+        const down = (faceFlip[f] ? front : back).clone().multiplyScalar(shade);
+        for (const [a, b, d] of tris) {
+          for (const k of [a, b, d]) {
+            const q = poly[k] as Vec;
+            pos.push(q[0] - cx, q[1] - cy, 0);
+            level.push(i);
+            top.push(up.r, up.g, up.b);
+            bottom.push(down.r, down.g, down.b);
+          }
+        }
+      });
+    });
+    this.layerCount = most;
+    const build = (
+      colors: number[],
+      side: typeof FrontSide | typeof BackSide,
+    ): Mesh<BufferGeometry, MeshStandardMaterial> => {
+      const g = new BufferGeometry();
+      g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+      g.setAttribute('color', new BufferAttribute(new Float32Array(colors), 3));
+      g.userData.level = new Float32Array(level);
+      return new Mesh(
+        g,
+        new MeshStandardMaterial({
+          vertexColors: true,
+          side,
+          roughness: 0.85,
+          metalness: 0,
+          flatShading: true,
+        }),
+      );
+    };
+    this.layers = new Group();
+    this.layerMeshes = [build(top, FrontSide), build(bottom, BackSide)];
+    this.layers.add(...this.layerMeshes);
+    this.scene.add(this.layers);
+    for (const m of sheet) if (m) m.visible = false;
+    this.layerSpread = 0;
+    this.layerTarget = 1;
+    this.applySpread();
+  }
+
+  get showingLayers(): boolean {
+    return this.layers !== null;
+  }
+
+  /** Heights follow the spread, which eases in when the layers are shown. */
+  private applySpread(): void {
+    if (!this.layers) return;
+    const gap = (this.layerRadius * 0.35) / Math.max(this.layerCount, 4);
+    const mid = (this.layerCount - 1) / 2;
+    for (const o of this.layerMeshes) {
+      const g = o.geometry;
+      const pos = g.getAttribute('position') as BufferAttribute;
+      const lv = g.userData.level as Float32Array;
+      const arr = pos.array as Float32Array;
+      for (let k = 0; k < lv.length; k++) arr[3 * k + 2] = ((lv[k] as number) - mid) * gap * this.layerSpread;
+      pos.needsUpdate = true;
+      g.computeVertexNormals();
+      g.computeBoundingSphere();
+    }
+    if (this.autoFit) {
+      const want = this.fitDistance(this.layerRadius);
+      const dir = this.camera.position.clone().sub(this.controls?.target ?? new Vector3());
+      const d = dir.length();
+      dir.normalize().multiplyScalar(d + (want - d) * 0.15);
+      this.camera.position.copy((this.controls?.target ?? new Vector3()).clone().add(dir));
+    }
+    this.needsRender = true;
+  }
+
   /** Call once per animation frame: eases the camera and redraws if anything moved. */
   tick(): void {
     if (!this.renderer) return;
+    if (this.layers && Math.abs(this.layerTarget - this.layerSpread) > 1e-3) {
+      this.layerSpread += (this.layerTarget - this.layerSpread) * 0.12;
+      this.applySpread();
+    }
     this.controls?.update();
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;

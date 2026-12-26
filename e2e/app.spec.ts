@@ -122,6 +122,82 @@ test('the 3D view folds when the slider moves', async ({ page }) => {
   expect(Buffer.compare(before, after)).not.toBe(0);
 });
 
+interface FoldState {
+  done: boolean;
+  reach: number;
+  reachedExact: boolean | null;
+  shown: number;
+  maxZ: number;
+  x: number[];
+}
+const foldState = (page: Page): Promise<FoldState> =>
+  page.evaluate(() =>
+    (window as unknown as { foldwise: { foldStateForTests: () => FoldState } }).foldwise.foldStateForTests(),
+  );
+
+async function foldTo(page: Page, percent: number): Promise<FoldState> {
+  await page.locator('#fold').fill(String(percent));
+  await page.locator('#fold').dispatchEvent('input');
+  await expect
+    .poll(async () => (await foldState(page)).shown, { timeout: 10_000 })
+    .toBeCloseTo(percent / 100, 6);
+  return foldState(page);
+}
+
+// Regression: the crane used to shake and tangle in the 3D view when it was folded and unfolded.
+test('the crane folds to its flat shape and back to flat, the same way both ways, without shaking', async ({
+  page,
+}) => {
+  await expect(page.locator('#cp-title')).toContainText('crane', { ignoreCase: true });
+  await expect.poll(async () => (await foldState(page)).done, { timeout: 30_000 }).toBe(true);
+  await expect(page.locator('#sim-status')).toContainText('exactly on the flat-folded shape');
+  const up = await foldTo(page, 50);
+  const full = await foldTo(page, 100);
+  expect(full.reachedExact).toBe(true);
+  await page.waitForTimeout(400);
+  expect((await foldState(page)).x).toEqual(full.x); // at rest: nothing moves
+  const down = await foldTo(page, 50);
+  expect(down.x).toEqual(up.x); // unfolding retraces folding
+  const flat = await foldTo(page, 0);
+  expect(flat.maxZ).toBeLessThan(1e-5);
+});
+
+test('shows the solved layers apart in 3D', async ({ page }) => {
+  const w = watch(page);
+  await expect(page.locator('#verdict-title')).toHaveText('Folds flat');
+  await expect(page.locator('#show-layers')).toBeEnabled();
+  const canvas = page.locator('#three-wrap canvas');
+  await page.waitForTimeout(500);
+  const before = await canvas.screenshot();
+  await page.check('#show-layers');
+  await expect(page.locator('#layers-note')).toContainText('State 1');
+  await expect(page.locator('#fold')).toBeDisabled();
+  await page.waitForTimeout(1500);
+  const after = await canvas.screenshot();
+  expect(Buffer.compare(before, after)).not.toBe(0);
+  await page.uncheck('#show-layers');
+  await expect(page.locator('#fold')).toBeEnabled();
+  expect(w.errors).toEqual([]);
+});
+
+test('a share link opens the same pattern', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => undefined);
+  await openPattern(page, 'bird-base');
+  await expect(page.locator('#verdict-title')).toHaveText('Folds flat');
+  await page.click('#btn-share');
+  await expect(page.locator('#share-link')).toHaveValue(/#p=z[A-Za-z0-9_-]+$/);
+  const link = await page.locator('#share-link').inputValue();
+  const hash = link.slice(link.indexOf('#'));
+  await page.evaluate(() => {
+    localStorage.clear();
+  });
+  await page.goto('/' + hash);
+  await expect(page.locator('#cp-title')).toHaveText('Bird base');
+  await expect(page.locator('#verdict-title')).toHaveText('Folds flat');
+  await page.goto('/#p=zBROKEN');
+  await expect(page.locator('#verdict-title')).toHaveText('Couldn’t open that link');
+});
+
 test('saves a FOLD file and opens it again', async ({ page }) => {
   await openPattern(page, 'miura');
   await page.click('#btn-export');

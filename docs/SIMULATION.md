@@ -22,14 +22,54 @@ the FOLD format). Its gradient with respect to the four nodes is Liu and
 Paulino's closed form; `tests/sim.test.ts` checks it against finite
 differences on random configurations (worst error under 10⁻⁷).
 
-## Integration (`src/sim/simulate.ts`)
+## Solving it (`src/sim/simulate.ts`)
 
-Unit masses, semi-implicit Euler, bar and hinge damping, and a step chosen from
-the stiffest bar or hinge (a hinge acts on a wing node like a spring of
-stiffness k / h², where h is the wing's height above the hinge). Fold angles
-are unwrapped between steps so a crease passing ±180° doesn't flip its torque.
-The app runs about 9 ms of steps per animation frame and eases the target
-between frames.
+Version 1.0 integrated the model as Origami Simulator does, with explicit steps
+and damping, and let the 3D view run it live as the slider moved. That was
+the source of the crane bug: folding and then unfolding the crane, creases
+were driven round past ±180°, the angle unwrapping counted those turns, and on
+the way back the paper had to unwind whole turns. Measured with the old code
+at the app's own rate (150 steps per frame, stiff paper), creases reached 455°
+and the sheet never came to rest at 0%; on flexible paper (300 steps per
+frame) it reached 3,249° with bars stretched 3,700%. Explicit steps are also only stable while each is
+shorter than the fastest vibration, which a crease pressed against a thin
+triangle makes very short.
+
+Version 1.1 replaces it with two solvers that share one energy:
+
+U(x) = Σ bars ½ k (L − L₀)² + Σ hinges ½ k (θ − θ\*)² + Σ hinges ½ · 30k · (|θ| − π)₊²
+
+The last term is **contact**: past ±180° a hinge's layers press on each other,
+so it gets 31 times stiffer instead of passing through.
+
+- **Moving** (`step`): linearised backward Euler (Baraff and Witkin, "Large
+  steps in cloth simulation", SIGGRAPH 1998), (M + hC + h²K) Δv = h (f − hKv),
+  with K the Gauss-Newton stiffness, which is never negative, so the system is
+  always symmetric positive definite; solved by conjugate gradients with a
+  Jacobi preconditioner, matrix-free. It is stable at any step size and damps
+  fast vibrations rather than feeding them.
+- **At rest** (`settle`): Newton's method on U with the full Hessian (the
+  hinge term dU/dθ · ∇²θ by central differences of the exact gradient), a
+  Levenberg-Marquardt term and a line search that only accepts steps that lower
+  U. It converges quadratically: a station of the crane takes 5 or 6 steps,
+  where with the Gauss-Newton matrix alone it hadn't converged after 100.
+
+## The fold path (`src/sim/path.ts`)
+
+The 3D view no longer runs the solver live. When a pattern loads, a worker
+folds it once, in 100 steps of fold amount: at each step the sheet moves for
+eight time steps (keeping the momentum that lets a non-rigid pattern snap
+through small barriers on the way), and a copy of it is brought exactly to rest
+and recorded. The slider plays these 101 frames, blending between neighbours,
+so unfolding shows the same shapes as folding, in reverse, and the paper never
+moves while the slider is still.
+
+When the layer solver has found the exact flat-folded shape, the last frame is
+compared with it after the best rigid fit (Horn's quaternion method). On stiff
+paper the crane lands on it to 1.6 × 10⁻¹³ of the paper size, and the app says
+so under the controls. Where the paper can't get there, the app says that too:
+rigid panels can't fold the crane, which has to bend on the way, and on
+flexible paper the crane crumples (its creases stop about 89° short).
 
 ## Paper stiffness
 
@@ -64,7 +104,7 @@ gadgets and tessellations", _R. Soc. Open Sci._, 2015).
 
 ### The simulation against it
 
-`node scripts/sim-accuracy.ts` relaxes the simulation to rest at several fold
+`node scripts/sim-accuracy.ts` brings the simulation to rest at several fold
 amounts and compares every crease's angle with the exact rigid motion through
 the same first fold angle. Numbers below are from `docs/sim-accuracy.json`;
 each is the **worst** crease, in degrees.
@@ -90,9 +130,12 @@ non-rigid patterns (like the crane) fold at all.
 
 ## Known limits
 
-- **No collisions.** Paper can pass through paper. Near 100% the layers of a
-  real flat fold are a matter of order, which the "Folded flat" view shows from
-  the solver.
+- **No collisions** apart from the contact at ±180°: one flap can pass through
+  another. The layer order of the flat fold comes from the solver instead, in
+  the "Folded flat" view and in 3D with **Layers apart**.
+- **One path.** A pattern that can't fold rigidly can often fold in more than
+  one way; the path is the one the physics finds from a flat sheet, and the
+  app checks only its end against the exact flat-folded shape.
 - **Crease targets are all the same fraction.** Every crease is driven to the
   same percentage of 180°. In a rigid fold the creases actually move at
   different rates (see the closed forms above), so the model settles on the

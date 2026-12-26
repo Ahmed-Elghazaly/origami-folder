@@ -21,22 +21,29 @@ src/
     verdict.ts          the verdict and the three checks, in words
     edit.ts             add / erase / flip creases, snapping, undo history
     io.ts               FOLD, ORIPA .cp / .opx and SVG, in and out
+    share.ts            a pattern packed into a link (#p=…)
     patterns.ts         patterns built from their geometry
     library.ts          the library: credits, sources, expected results
   sim/                  the 3D fold (no DOM)
     model.ts            triangulation, bars, hinges, fold angle and its gradient
-    simulate.ts         damped explicit integration
+    simulate.ts         the energy, implicit time steps and Newton's method to rest
+    path.ts             the fold recorded once from flat to folded, and played back
+    pathFor.ts          a path for a crease pattern, with its exact flat-folded shape
+    pathProtocol.ts     messages to and from the fold worker
+    obj.ts              the 3D shape as a Wavefront OBJ file
     kinematics.ts       exact rigid folding of a vertex (for checking the model)
     presets.ts          paper stiffness choices
   render/               canvas and WebGL drawing
     cpView.ts           the editor drawing and pointer ↔ paper coordinates
     foldedView.ts       the exact flat-folded shape (top, bottom, x-ray)
-    view3d.ts           three.js scene for the simulation
+    view3d.ts           three.js scene: the folding sheet, or the solved layers pulled apart
   app/                  the page
     App.ts              wiring: editor, library, tabs, simulation loop, analysis panel
     client.ts           worker client, with an on-page fallback
     protocol.ts         worker messages
+    pathRunner.ts       runs the fold path in its worker, or on the page
   worker.ts             runs analyses off the main thread
+  simWorker.ts          folds the pattern off the main thread, frame by frame
 ```
 
 ## Data flow
@@ -50,8 +57,10 @@ src/
 3. Browsing states asks the worker for the stacks of state _k_; the solver kept
    up to 64 solutions per independent group, so states are combined without
    searching again.
-4. The simulation is rebuilt from the pattern on the main thread and stepped
-   inside the animation frame (about 9 ms per frame).
+4. The pattern also goes to the fold worker, which folds it once from flat to
+   folded in 100 steps and sends each frame as soon as it is made. The slider
+   plays the frames that exist, blending between neighbours; a newer edit or a
+   different paper setting starts a new path and drops the old one.
 
 If the browser won't start a module worker (some sandboxed frames), or the
 worker never answers, the client runs the same analysis on the page.

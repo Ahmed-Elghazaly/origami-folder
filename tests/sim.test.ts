@@ -4,10 +4,13 @@ import { analyze } from '../src/core/analyze.ts';
 import { buildGraph, type Graph } from '../src/core/cp.ts';
 import { above } from '../src/core/layers.ts';
 import { stateValues } from '../src/core/solver.ts';
-import { degree4Vertex, halfFold, miuraOri, waterbombBase } from '../src/core/patterns.ts';
+import { entry } from '../src/core/library.ts';
+import { birdBase, degree4Vertex, halfFold, miuraOri, waterbombBase } from '../src/core/patterns.ts';
 import { closureError, degree4Branch } from '../src/sim/kinematics.ts';
 import { buildModel, foldAngle, foldAngleGradient, type SimModel } from '../src/sim/model.ts';
-import { Simulation, type SimParams } from '../src/sim/simulate.ts';
+import { foldPathFor } from '../src/sim/pathFor.ts';
+import { STIFFNESS_PRESETS } from '../src/sim/presets.ts';
+import { overshoot, Simulation, unwrapAngle, type SimParams } from '../src/sim/simulate.ts';
 import { rad, rng } from './helpers.ts';
 
 const params = (ratio: number): SimParams => ({
@@ -93,10 +96,10 @@ describe('simulation against exact rigid folding', () => {
       const sim = new Simulation(m, params(ratio));
       for (let p = 0.1; p < pct; p += 0.1) {
         sim.percent = p;
-        sim.relax(2_000_000, 1e-18);
+        sim.settle();
       }
       sim.percent = pct;
-      sim.relax(2_000_000, 1e-18);
+      sim.settle();
       const rho = cs.map((c) => sim.angles[c.hinge] as number);
       const exact = degree4Branch(
         cs.map((c) => c.angle),
@@ -117,7 +120,7 @@ describe('simulation against exact rigid folding', () => {
     const sim = new Simulation(m, params(1000));
     for (const p of [0.15, 0.3, 0.45, 0.6]) {
       sim.percent = p;
-      sim.relax(3_000_000, 1e-18);
+      sim.settle();
     }
     let worst = 0;
     g.vertices.forEach((_, v) => {
@@ -149,7 +152,7 @@ describe('simulation and layer solver agree on which way is up', () => {
       const sim = new Simulation(m, params(100));
       for (let p = 0.1; p <= 0.85; p += 0.05) {
         sim.percent = p;
-        sim.relax(1_000_000, 1e-16);
+        sim.settle();
       }
       const vals = stateValues(a.solve as NonNullable<typeof a.solve>);
       // For each crease, compare: is face y above face x (seen from x's front)?
@@ -189,4 +192,111 @@ describe('simulation and layer solver agree on which way is up', () => {
       expect(checked).toBeGreaterThan(0);
     });
   }
+});
+
+describe('the recorded fold path', () => {
+  // Regression: the crane used to shake, wind creases round whole turns and tangle when it
+  // was folded and unfolded live in the 3D view. The path is now computed once and played.
+  it('folds the crane to its exact flat-folded shape, smoothly, on stiff paper', () => {
+    const cp = (entry('crane') as NonNullable<ReturnType<typeof entry>>).build();
+    const path = foldPathFor(cp, STIFFNESS_PRESETS.stiff);
+    path.advance();
+    expect(path.done).toBe(true);
+    expect(path.frames).toHaveLength(path.stations + 1);
+    expect(path.reachedExact).toBe(true);
+    expect(path.finalError as number).toBeLessThan(1e-6);
+    // No frame jumps far from the one before (a flap snapping over moves a little over half a
+    // paper width at once, no more), and no bar ever stretches by more than 10%.
+    let jump = 0;
+    for (let i = 1; i < path.frames.length; i++) {
+      const a = path.frames[i - 1] as Float32Array;
+      const b = path.frames[i] as Float32Array;
+      for (let k = 0; k < a.length; k += 3)
+        jump = Math.max(
+          jump,
+          Math.hypot(
+            (a[k] as number) - (b[k] as number),
+            (a[k + 1] as number) - (b[k + 1] as number),
+            (a[k + 2] as number) - (b[k + 2] as number),
+          ),
+        );
+    }
+    expect(jump).toBeLessThan(0.7);
+    expect(Math.max(...path.stats.map((s) => s.maxStrain))).toBeLessThan(0.1);
+  });
+
+  it('plays back the same shapes both ways and ends flat', () => {
+    const path = foldPathFor(waterbombBase(), STIFFNESS_PRESETS.stiff);
+    path.advance();
+    const n = path.model.flat.length;
+    const up = new Float64Array(n);
+    const down = new Float64Array(n);
+    for (const p of [0.13, 0.5, 0.87]) {
+      path.sample(p, up);
+      path.sample(1, down);
+      path.sample(p, down);
+      expect([...down]).toEqual([...up]);
+    }
+    path.sample(0, down);
+    let z = 0;
+    for (let k = 2; k < n; k += 3) z = Math.max(z, Math.abs(down[k] as number));
+    expect(z).toBeLessThan(1e-5);
+    expect(path.reachedExact).toBe(true);
+  });
+
+  it('reports honestly when the paper cannot get there', () => {
+    // Rigid panels can't fold the crane, which has to bend on the way.
+    const cp = (entry('crane') as NonNullable<ReturnType<typeof entry>>).build();
+    const path = foldPathFor(cp, STIFFNESS_PRESETS.rigid);
+    path.advance();
+    expect(path.reachedExact).toBe(false);
+  });
+});
+
+describe('the solvers', () => {
+  it('settle reaches rest with quadratic convergence and the time stepper stays finite', () => {
+    const m = buildModel(buildGraph(birdBase()));
+    const sim = new Simulation(m, STIFFNESS_PRESETS.stiff);
+    for (let p = 0.05; p <= 0.6; p += 0.05) {
+      sim.percent = p;
+      sim.settle();
+      expect(sim.stats().residual).toBeLessThan(1e-9);
+      expect(sim.iterations).toBeLessThan(15);
+    }
+    sim.percent = 0.9;
+    sim.step(200);
+    expect(sim.x.every(Number.isFinite)).toBe(true);
+  });
+
+  it('unwraps fold angles to the branch nearest the last one', () => {
+    expect(unwrapAngle(-Math.PI + 0.01, Math.PI - 0.02)).toBeCloseTo(Math.PI + 0.01, 12);
+    expect(unwrapAngle(0.3, 0.2)).toBe(0.3);
+    expect(overshoot(Math.PI + 0.1)).toBeCloseTo(0.1, 12);
+    expect(overshoot(-Math.PI - 0.2)).toBeCloseTo(-0.2, 12);
+    expect(overshoot(1)).toBe(0);
+  });
+});
+
+describe('what the 3D view plays', () => {
+  it('records frames at rest: the path matches the solver settled at each fold amount', () => {
+    const cp = degree4Vertex(70, 80);
+    const path = foldPathFor(cp, STIFFNESS_PRESETS.rigid);
+    path.advance();
+    const m = path.model;
+    const sim = new Simulation(m, STIFFNESS_PRESETS.rigid);
+    const x = new Float64Array(m.flat.length);
+    let worst = 0;
+    for (let i = 0; i <= 100; i++) {
+      sim.percent = i / 100;
+      sim.settle();
+      if (i % 10) continue;
+      path.sample(i / 100, x);
+      m.hinges.forEach((h, k) => {
+        if (!h.crease) return;
+        const d = foldAngle(x, h) - (sim.angles[k] as number);
+        worst = Math.max(worst, Math.abs(Math.atan2(Math.sin(d), Math.cos(d))));
+      });
+    }
+    expect(worst).toBeLessThan(rad(0.01));
+  });
 });
