@@ -1,0 +1,106 @@
+{
+ "summary": {
+  "flatFolderCommit": "d50004815fb738d009e5b87b2307fbaefa717ef0",
+  "ranOn": "2026-12-20",
+  "cases": 12,
+  "notFlatFoldable": 12
+ },
+ "results": [
+  {
+   "file": "001_ku_Bad_Twist.fold",
+   "faces": 9,
+   "verdict": "not-flat-foldable",
+   "reason": "no layer order exists",
+   "repaired": false,
+   "ms": 21
+  },
+  {
+   "file": "002_kei_ Steam_Automobile.fold",
+   "faces": 287,
+   "verdict": "not-flat-foldable",
+   "reason": "no layer order exists",
+   "repaired": false,
+   "ms": 1124
+  },
+  {
+   "file": "003_ku_Chessboard_26x26_(old).fold",
+   "faces": 936,
+   "verdict": "not-flat-foldable",
+   "reason": "7 vertices fail a local test",
+   "repaired": false,
+   "ms": 51
+  },
+  {
+   "file": "004_ryan_Titan_Beetle_(old).fold",
+   "faces": 800,
+   "verdict": "not-flat-foldable",
+   "reason": "no layer order exists",
+   "repaired": false,
+   "ms": 2257
+  },
+  {
+   "file": "005_beber_Dodecagon_Center_(old).fold",
+   "faces": 361,
+   "verdict": "not-flat-foldable",
+   "reason": "no layer order exists",
+   "repaired": false,
+   "ms": 1311
+  },
+  {
+   "file": "006_chan_Mortal_Kombat_Emblem_(old).fold",
+   "faces": 398,
+   "verdict": "not-flat-foldable",
+   "reason": "no layer order exists",
+   "repaired": false,
+   "ms": 3352
+  },
+  {
+   "file": "007_tanakaoripa_fish_base_(old).fold",
+   "faces": 128,
+   "verdict": "not-flat-foldable",
+   "reason": "no layer order exists",
+   "repaired": false,
+   "ms": 122
+  },
+  {
+   "file": "008_tachioripa_not_foldable.fold",
+   "faces": 4,
+   "verdict": "not-flat-foldable",
+   "reason": "1 vertices fail a local test",
+   "repaired": false,
+   "ms": 1
+  },
+  {
+   "file": "009_xiao_Surfing_Girl_(old).fold",
+   "faces": 237,
+   "verdict": "not-flat-foldable",
+   "reason": "2 vertices fail a local test",
+   "repaired": false,
+   "ms": 9
+  },
+  {
+   "file": "010_xiao_Lying_Girl_(old).fold",
+   "faces": 220,
+   "verdict": "not-flat-foldable",
+   "reason": "no layer order exists",
+   "repaired": false,
+   "ms": 277
+  },
+  {
+   "file": "011_yty_Pochita_(old).fold",
+   "faces": 212,
+   "verdict": "not-flat-foldable",
+   "reason": "5 vertices fail a local test",
+   "repaired": false,
+   "ms": 9
+  },
+  {
+   "file": "012_imai_Tarantula_(old).fold",
+   "faces": 866,
+   "verdict": "not-flat-foldable",
+   "reason": "no layer order exists",
+   "repaired": false,
+   "ms": 17303
+  }
+ ]
+}

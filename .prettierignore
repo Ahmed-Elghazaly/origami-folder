@@ -1,0 +1,11 @@
+dist
+dist-artifact
+coverage
+node_modules
+test-results
+playwright-report
+.cache
+src/patterns/*.json
+docs/benchmark.json
+docs/sim-accuracy.json
+docs/unsatisfiable.json
